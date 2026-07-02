@@ -48,26 +48,6 @@ export default function App() {
   const [cart, setCart] = useState([]);
   const [toast, setToast] = useState({ msg: '', type: 'info', visible: false });
   const toastTimer = useRef(null);
-  const spotRef = useRef(null);
-
-  // ── Colorful cursor spotlight that follows the mouse around the whole app ──
-  useEffect(() => {
-    const el = spotRef.current;
-    if (!el) return;
-    const colors = ['0,230,118', '0,176,255', '255,214,0', '224,64,251', '255,145,0'];
-    let hueIdx = 0;
-    let raf = null;
-    function onMove(e) {
-      if (raf) return;
-      raf = requestAnimationFrame(() => {
-        el.style.background = `radial-gradient(500px circle at ${e.clientX}px ${e.clientY}px, rgba(${colors[hueIdx]},0.16), rgba(${colors[(hueIdx + 2) % colors.length]},0.06) 35%, transparent 65%)`;
-        raf = null;
-      });
-    }
-    const cycler = setInterval(() => { hueIdx = (hueIdx + 1) % colors.length; }, 2200);
-    window.addEventListener('mousemove', onMove);
-    return () => { window.removeEventListener('mousemove', onMove); clearInterval(cycler); if (raf) cancelAnimationFrame(raf); };
-  }, []);
 
   // ── 3D tilt-on-hover for cards — follows the cursor for a playful, interactive feel ──
   function handleCardTilt(e) {
@@ -285,20 +265,21 @@ export default function App() {
 
   const inp = {
     width: '100%', padding: '13px 16px',
-    background: 'linear-gradient(135deg, rgba(0,77,64,0.45), rgba(0,45,90,0.45))',
-    border: '1.5px solid rgba(0,230,118,0.15)',
+    background: 'linear-gradient(135deg, rgba(0,150,120,0.32), rgba(0,110,200,0.30))',
+    border: '1.5px solid rgba(0,230,118,0.35)',
     borderRadius: 10, color: C.text, boxSizing: 'border-box',
     marginTop: 6, fontSize: 14, outline: 'none',
-    transition: 'border-color 0.2s',
+    boxShadow: '0 2px 12px rgba(0,230,118,0.08), inset 0 1px 0 rgba(255,255,255,0.06)',
+    transition: 'border-color 0.2s, box-shadow 0.2s, transform 0.15s',
   };
-  const lbl = { fontSize: 11, color: C.muted, display: 'block', marginTop: 16, textTransform: 'uppercase', letterSpacing: '1.2px', fontWeight: 600 };
+  const lbl = { fontSize: 12, color: '#7CFFC4', display: 'block', marginTop: 16, textTransform: 'uppercase', letterSpacing: '1.2px', fontWeight: 800, textShadow: '0 0 12px rgba(0,230,118,0.35)' };
   const card = {
-    background: 'linear-gradient(160deg, rgba(0,105,92,0.12), rgba(0,64,110,0.10))',
+    background: 'linear-gradient(160deg, rgba(0,140,120,0.16), rgba(0,90,160,0.14))',
     backdropFilter: 'blur(20px)',
     borderRadius: 20,
     padding: 28,
-    border: '1px solid rgba(0,230,118,0.12)',
-    boxShadow: '0 8px 40px rgba(0,20,15,0.35)',
+    border: '1px solid rgba(0,230,118,0.22)',
+    boxShadow: '0 8px 40px rgba(0,20,15,0.35), inset 0 1px 0 rgba(255,255,255,0.04)',
   };
   const btn = (grad, color = 'white') => ({
     width: '100%', padding: '14px 20px', marginTop: 18,
@@ -307,7 +288,7 @@ export default function App() {
     cursor: 'pointer', transition: 'transform 0.15s, box-shadow 0.15s',
     letterSpacing: '0.3px',
   });
-  const th = { padding: '12px 16px', textAlign: 'left', background: 'linear-gradient(90deg, rgba(0,77,64,0.4), rgba(0,45,90,0.35))', color: C.muted, fontSize: 11, textTransform: 'uppercase', letterSpacing: '1px', borderBottom: `1px solid ${C.border}` };
+  const th = { padding: '12px 16px', textAlign: 'left', background: 'linear-gradient(90deg, rgba(0,150,120,0.30), rgba(0,110,200,0.26))', color: '#B8FFE0', fontSize: 11, textTransform: 'uppercase', letterSpacing: '1px', borderBottom: `1px solid ${C.border}`, fontWeight: 700 };
   const td = { padding: '13px 16px', borderBottom: `1px solid ${C.border}`, fontSize: 14 };
   const overlay = { position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: 'linear-gradient(135deg, rgba(6,35,30,0.88), rgba(20,10,45,0.88))', backdropFilter: 'blur(12px)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 9999 };
   const modal = { background: 'linear-gradient(145deg,#0f3d33 0%,#0d2137 55%,#1a0d37 100%)', border: '1px solid rgba(255,255,255,0.1)', padding: 36, borderRadius: 24, width: 560, maxHeight: '90vh', overflowY: 'auto', boxShadow: '0 30px 80px rgba(0,0,0,0.6)' };
@@ -323,7 +304,8 @@ export default function App() {
           * { margin: 0; padding: 0; box-sizing: border-box; }
           body { font-family: 'Inter', 'Segoe UI', sans-serif !important; }
           input, select, button { font-family: inherit; }
-          input:focus, select:focus { border-color: rgba(0,230,118,0.5) !important; box-shadow: 0 0 0 3px rgba(0,230,118,0.1); }
+          input::placeholder { color: rgba(255,255,255,0.55); }
+          input:focus, select:focus { border-color: rgba(0,230,118,0.75) !important; box-shadow: 0 0 0 4px rgba(0,230,118,0.18), 0 0 20px rgba(0,230,118,0.15) !important; transform: translateY(-1px); }
           select option { background: #0d3b33; color: white; }
           ::-webkit-scrollbar { width: 6px; } ::-webkit-scrollbar-track { background: transparent; } ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 3px; }
           tr:hover td { background: rgba(255,255,255,0.02); }
@@ -333,13 +315,14 @@ export default function App() {
           @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
           @keyframes pulse-glow { 0%,100%{opacity:0.6} 50%{opacity:1} }
           @keyframes fadeInUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
-          @keyframes drift { 0%{transform:translateY(0) rotate(0deg);} 100%{transform:translateY(-115vh) rotate(25deg);} }
           @keyframes wiggle { 0%,100%{transform:rotate(0deg)} 25%{transform:rotate(-4deg)} 75%{transform:rotate(4deg)} }
           .fade-in { animation: fadeInUp 0.4s ease forwards; }
           video { object-fit: cover; }
           .card-hover { transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease; will-change: transform; }
           .card-hover:hover { border-color: rgba(0,230,118,0.35) !important; box-shadow: 0 16px 50px rgba(0,230,118,0.12), 0 8px 40px rgba(0,0,0,0.35) !important; }
           .action-btn { position: relative; overflow: hidden; }
+          .action-btn::after { content: ''; position: absolute; top: 0; left: -75%; width: 50%; height: 100%; background: linear-gradient(120deg, transparent, rgba(255,255,255,0.45), transparent); transform: skewX(-20deg); transition: left 0.5s ease; pointer-events: none; }
+          .action-btn:hover::after { left: 130%; }
           .action-btn:hover { transform: translateY(-3px) scale(1.03) !important; box-shadow: 0 10px 30px rgba(0,230,118,0.35) !important; filter: brightness(1.08); }
           .action-btn:active { transform: translateY(-1px) scale(0.98) !important; }
           .tab-btn:hover { animation: wiggle 0.4s ease; }
@@ -359,27 +342,13 @@ export default function App() {
           {/* Deep gradient overlay */}
           <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(135deg, rgba(2,13,24,0.72) 0%, rgba(4,21,37,0.62) 40%, rgba(5,30,20,0.68) 70%, rgba(2,13,24,0.8) 100%)' }} />
           {/* Ambient orbs — colorful & lively */}
-          <div style={{ position: 'absolute', top: '10%', left: '5%', width: 400, height: 400, borderRadius: '50%', background: 'radial-gradient(circle, rgba(0,230,118,0.20) 0%, transparent 70%)', filter: 'blur(40px)', animation: 'float 8s ease-in-out infinite' }} />
-          <div style={{ position: 'absolute', bottom: '20%', right: '10%', width: 300, height: 300, borderRadius: '50%', background: 'radial-gradient(circle, rgba(255,214,0,0.16) 0%, transparent 70%)', filter: 'blur(40px)', animation: 'float 10s ease-in-out infinite 2s' }} />
-          <div style={{ position: 'absolute', top: '50%', left: '50%', width: 500, height: 500, borderRadius: '50%', background: 'radial-gradient(circle, rgba(0,176,255,0.10) 0%, transparent 70%)', filter: 'blur(60px)', transform: 'translate(-50%,-50%)' }} />
-          <div style={{ position: 'absolute', top: '65%', left: '15%', width: 260, height: 260, borderRadius: '50%', background: 'radial-gradient(circle, rgba(224,64,251,0.14) 0%, transparent 70%)', filter: 'blur(45px)', animation: 'float 9s ease-in-out infinite 1s' }} />
-          <div style={{ position: 'absolute', top: '8%', right: '20%', width: 220, height: 220, borderRadius: '50%', background: 'radial-gradient(circle, rgba(255,145,0,0.16) 0%, transparent 70%)', filter: 'blur(38px)', animation: 'float 7s ease-in-out infinite 3s' }} />
-
-          {/* Drifting farm emoji particles for a lively, playful feel */}
-          <div style={{ position: 'absolute', inset: 0, overflow: 'hidden', pointerEvents: 'none' }}>
-            {['🌾','🐄','🚜','🌿','🐄','🌾','🌻','🚜'].map((emoji, i) => (
-              <span key={i} style={{
-                position: 'absolute', left: `${(i * 13 + 5) % 100}%`, bottom: -60,
-                fontSize: 22 + (i % 3) * 8, opacity: 0.35,
-                animation: `drift ${14 + (i % 5) * 3}s linear infinite`,
-                animationDelay: `${i * 1.7}s`, filter: 'blur(0.3px)',
-              }}>{emoji}</span>
-            ))}
-          </div>
+          <div style={{ position: 'absolute', top: '10%', left: '5%', width: 400, height: 400, borderRadius: '50%', background: 'radial-gradient(circle, rgba(0,230,118,0.28) 0%, transparent 70%)', filter: 'blur(40px)', animation: 'float 8s ease-in-out infinite' }} />
+          <div style={{ position: 'absolute', bottom: '20%', right: '10%', width: 300, height: 300, borderRadius: '50%', background: 'radial-gradient(circle, rgba(255,214,0,0.22) 0%, transparent 70%)', filter: 'blur(40px)', animation: 'float 10s ease-in-out infinite 2s' }} />
+          <div style={{ position: 'absolute', top: '50%', left: '50%', width: 500, height: 500, borderRadius: '50%', background: 'radial-gradient(circle, rgba(0,176,255,0.15) 0%, transparent 70%)', filter: 'blur(60px)', transform: 'translate(-50%,-50%)' }} />
+          <div style={{ position: 'absolute', top: '65%', left: '15%', width: 260, height: 260, borderRadius: '50%', background: 'radial-gradient(circle, rgba(224,64,251,0.20) 0%, transparent 70%)', filter: 'blur(45px)', animation: 'float 9s ease-in-out infinite 1s' }} />
+          <div style={{ position: 'absolute', top: '8%', right: '20%', width: 220, height: 220, borderRadius: '50%', background: 'radial-gradient(circle, rgba(255,145,0,0.22) 0%, transparent 70%)', filter: 'blur(38px)', animation: 'float 7s ease-in-out infinite 3s' }} />
+          <div style={{ position: 'absolute', bottom: '8%', left: '35%', width: 240, height: 240, borderRadius: '50%', background: 'radial-gradient(circle, rgba(255,64,129,0.18) 0%, transparent 70%)', filter: 'blur(42px)', animation: 'float 11s ease-in-out infinite 1.5s' }} />
         </div>
-
-        {/* ── CURSOR SPOTLIGHT — colorful glow that follows the mouse ── */}
-        <div ref={spotRef} style={{ position: 'fixed', inset: 0, zIndex: 2, pointerEvents: 'none', mixBlendMode: 'screen' }} />
 
         <div style={{ position: 'relative', zIndex: 1 }}>
           <Toast msg={toast.msg} type={toast.type} visible={toast.visible} />
@@ -480,14 +449,14 @@ export default function App() {
                   </div>
                   <label style={lbl}>📱 Mobile Number</label>
                   <div style={{ position: 'relative' }}>
-                    <input style={{ ...inp, borderColor: knownCustomer ? 'rgba(0,230,118,0.5)' : 'rgba(255,255,255,0.08)', paddingRight: 90 }}
+                    <input style={{ ...inp, borderColor: knownCustomer ? 'rgba(0,230,118,0.6)' : 'rgba(0,230,118,0.35)', paddingRight: 90 }}
                       placeholder="Auto-fills customer name" maxLength={15}
                       value={custPhone} onChange={e => handlePhoneChange(e.target.value)} />
                     {isLookingUp && <span style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', color: C.blue, fontSize: 12, fontWeight: 600 }}>Searching...</span>}
                     {knownCustomer && <span style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', color: C.green, fontSize: 12, fontWeight: 700 }}>✓ Known</span>}
                   </div>
                   <label style={lbl}>👤 Customer Name</label>
-                  <input style={{ ...inp, borderColor: knownCustomer ? 'rgba(0,230,118,0.4)' : 'rgba(255,255,255,0.08)', background: knownCustomer ? 'rgba(0,230,118,0.08)' : 'linear-gradient(135deg, rgba(0,77,64,0.45), rgba(0,45,90,0.45))' }}
+                  <input style={{ ...inp, borderColor: knownCustomer ? 'rgba(0,230,118,0.55)' : 'rgba(0,230,118,0.35)', background: knownCustomer ? 'linear-gradient(135deg, rgba(0,230,118,0.18), rgba(0,176,155,0.14))' : inp.background }}
                     placeholder="Type or auto-filled" value={custName} onChange={e => { setCustName(e.target.value); setKnownCustomer(false); }} />
                   {knownCustomer && <p style={{ fontSize: 12, color: C.green, marginTop: 6, fontWeight: 600 }}>⚡ Returning customer detected</p>}
                   <div style={{ height: 1, background: C.border, margin: '20px 0' }} />
