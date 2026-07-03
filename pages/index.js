@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import Head from 'next/head';
+import { LOGO_DATA_URI } from '../lib/logo';
 
 const api = {
   get: (url) => fetch(url).then(r => r.json()),
@@ -21,6 +22,31 @@ function Toast({ msg, type, visible }) {
   );
 }
 
+// Shared print-document styling used by both the single-order and monthly PDFs.
+// Includes a fixed, centered logo watermark at 30% opacity behind all content.
+function pdfBaseStyles() {
+  return `
+    *{box-sizing:border-box}
+    body{font-family:'Segoe UI',Arial,sans-serif;padding:40px;color:#1a1a2e;background:#fff;max-width:760px;margin:0 auto;position:relative}
+    .watermark{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:380px;height:380px;background-image:url('${LOGO_DATA_URI}');background-size:contain;background-repeat:no-repeat;background-position:center;opacity:0.3;z-index:-1;pointer-events:none}
+    .header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:30px;padding-bottom:20px;border-bottom:3px solid #00b09b}
+    .brand-row{display:flex;align-items:center;gap:12px}
+    .brand-logo{width:52px;height:52px;object-fit:contain;flex-shrink:0}
+    .brand{font-size:22px;font-weight:900;background:linear-gradient(135deg,#00b09b,#096c2d);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+    .sub{color:#666;font-size:13px;margin-top:4px}
+    table{width:100%;border-collapse:collapse;margin-top:16px}
+    th{background:#f8f9fa;padding:12px 10px;text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:1px;color:#666;border-bottom:2px solid #eee}
+    .total-row{display:flex;justify-content:flex-end;margin-top:20px;padding-top:15px;border-top:2px solid #1a1a2e}
+    .total-box{background:linear-gradient(135deg,#00b09b,#096c2d);color:white;padding:16px 24px;border-radius:12px;text-align:right}
+    .total-label{font-size:12px;opacity:0.8;text-transform:uppercase;letter-spacing:1px}
+    .total-amount{font-size:28px;font-weight:900;margin-top:4px}
+    .badge{background:#e8f5e9;color:#2e7d32;padding:4px 12px;border-radius:20px;font-size:12px;font-weight:600}
+    .order-block{margin-top:24px}
+    .order-head{display:flex;justify-content:space-between;align-items:center;background:#f8f9fa;padding:10px 14px;border-radius:8px 8px 0 0;border:1px solid #eee;border-bottom:none}
+    @media print{body{padding:20px}}
+  `;
+}
+
 function generateInvoicePDF(data) {
   const meta = data[0];
   let itemRows = '';
@@ -30,7 +56,70 @@ function generateInvoicePDF(data) {
     grandTotal += subtotal;
     itemRows += `<tr><td style="padding:12px 10px;border-bottom:1px solid #f0f0f0">${item.product_name || '[Deleted]'}</td><td style="padding:12px 10px;border-bottom:1px solid #f0f0f0;text-align:center">${item.quantity_bought}</td><td style="padding:12px 10px;border-bottom:1px solid #f0f0f0;text-align:right">Rs.${parseFloat(item.price_at_sale).toFixed(2)}</td><td style="padding:12px 10px;border-bottom:1px solid #f0f0f0;text-align:right;font-weight:600">Rs.${subtotal.toFixed(2)}</td></tr>`;
   });
-  const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Invoice #INV-${meta.orderId}</title><style>*{box-sizing:border-box}body{font-family:'Segoe UI',Arial,sans-serif;padding:40px;color:#1a1a2e;background:#fff;max-width:700px;margin:0 auto}.header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:30px;padding-bottom:20px;border-bottom:3px solid #00b09b}.brand{font-size:24px;font-weight:900;background:linear-gradient(135deg,#00b09b,#096c2d);-webkit-background-clip:text;-webkit-text-fill-color:transparent}.sub{color:#666;font-size:13px;margin-top:4px}table{width:100%;border-collapse:collapse;margin-top:20px}th{background:#f8f9fa;padding:12px 10px;text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:1px;color:#666;border-bottom:2px solid #eee}.total-row{display:flex;justify-content:flex-end;margin-top:20px;padding-top:15px;border-top:2px solid #1a1a2e}.total-box{background:linear-gradient(135deg,#00b09b,#096c2d);color:white;padding:16px 24px;border-radius:12px;text-align:right}.total-label{font-size:12px;opacity:0.8;text-transform:uppercase;letter-spacing:1px}.total-amount{font-size:28px;font-weight:900;margin-top:4px}.badge{background:#e8f5e9;color:#2e7d32;padding:4px 12px;border-radius:20px;font-size:12px;font-weight:600}@media print{body{padding:20px}}</style></head><body><div class="header"><div><div class="brand">🌾 Amuthan Cattle Feeds</div><div class="sub">Madurai, Tamil Nadu &nbsp;|&nbsp; Premium Feed Supplier</div></div><div style="text-align:right"><div style="font-size:20px;font-weight:800">#INV-${meta.orderId}</div><div style="color:#666;font-size:13px;margin-top:4px">${meta.order_date} &nbsp;${meta.order_time}</div><div style="margin-top:8px"><span class="badge">PAID</span></div></div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:25px;background:#f8f9fa;padding:16px;border-radius:10px"><div><div style="font-size:11px;color:#999;text-transform:uppercase;letter-spacing:1px;margin-bottom:4px">Bill To</div><div style="font-weight:700;font-size:16px">${meta.customer_name}</div><div style="color:#666">${meta.phone_number}</div></div></div><table><thead><tr><th>Item</th><th style="text-align:center">Qty</th><th style="text-align:right">Rate</th><th style="text-align:right">Amount</th></tr></thead><tbody>${itemRows}</tbody></table><div class="total-row"><div class="total-box"><div class="total-label">Grand Total</div><div class="total-amount">Rs.${grandTotal.toFixed(2)}</div></div></div><div style="margin-top:30px;text-align:center;color:#999;font-size:12px;border-top:1px solid #eee;padding-top:20px">Thank you for choosing Amuthan Cattle Feeds! &nbsp;|&nbsp; For queries call us anytime</div><script>window.onload=function(){window.print()}<\/script></body></html>`;
+  const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Invoice #INV-${meta.orderId}</title><style>${pdfBaseStyles()}</style></head><body>
+    <div class="watermark"></div>
+    <div class="header">
+      <div class="brand-row">
+        <img class="brand-logo" src="${LOGO_DATA_URI}" />
+        <div><div class="brand">Amuthan Cattle Feeds</div><div class="sub">Madurai, Tamil Nadu &nbsp;|&nbsp; Premium Feed Supplier</div></div>
+      </div>
+      <div style="text-align:right"><div style="font-size:20px;font-weight:800">#INV-${meta.orderId}</div><div style="color:#666;font-size:13px;margin-top:4px">${meta.order_date} &nbsp;${meta.order_time}</div><div style="margin-top:8px"><span class="badge">PAID</span></div></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:25px;background:#f8f9fa;padding:16px;border-radius:10px">
+      <div><div style="font-size:11px;color:#999;text-transform:uppercase;letter-spacing:1px;margin-bottom:4px">Bill To</div><div style="font-weight:700;font-size:16px">${meta.customer_name}</div><div style="color:#666">${meta.phone_number}</div></div>
+    </div>
+    <table><thead><tr><th>Item</th><th style="text-align:center">Qty</th><th style="text-align:right">Rate</th><th style="text-align:right">Amount</th></tr></thead><tbody>${itemRows}</tbody></table>
+    <div class="total-row"><div class="total-box"><div class="total-label">Grand Total</div><div class="total-amount">Rs.${grandTotal.toFixed(2)}</div></div></div>
+    <div style="margin-top:30px;text-align:center;color:#999;font-size:12px;border-top:1px solid #eee;padding-top:20px">Thank you for choosing Amuthan Cattle Feeds! &nbsp;|&nbsp; For queries call us anytime</div>
+    <script>window.onload=function(){window.print()}<\/script>
+  </body></html>`;
+  const pw = window.open('', '_blank', 'width=850,height=700');
+  if (pw) { pw.document.write(html); pw.document.close(); }
+}
+
+// Combines every order a customer placed in a given month into ONE printable/downloadable PDF.
+function generateMonthlyInvoicePDF(customer, monthLabel, items) {
+  const orderMap = new Map();
+  items.forEach(it => {
+    if (!orderMap.has(it.orderId)) orderMap.set(it.orderId, { orderId: it.orderId, order_date: it.order_date, order_time: it.order_time, items: [] });
+    orderMap.get(it.orderId).items.push(it);
+  });
+  const orders = Array.from(orderMap.values());
+  let grandTotal = 0;
+  let ordersHtml = '';
+  orders.forEach(o => {
+    let rows = '';
+    let orderSubtotal = 0;
+    o.items.forEach(item => {
+      const subtotal = item.quantity_bought * item.price_at_sale;
+      orderSubtotal += subtotal;
+      rows += `<tr><td style="padding:10px;border-bottom:1px solid #f0f0f0">${item.product_name || '[Deleted]'}</td><td style="padding:10px;border-bottom:1px solid #f0f0f0;text-align:center">${item.quantity_bought}</td><td style="padding:10px;border-bottom:1px solid #f0f0f0;text-align:right">Rs.${parseFloat(item.price_at_sale).toFixed(2)}</td><td style="padding:10px;border-bottom:1px solid #f0f0f0;text-align:right;font-weight:600">Rs.${subtotal.toFixed(2)}</td></tr>`;
+    });
+    grandTotal += orderSubtotal;
+    ordersHtml += `<div class="order-block">
+      <div class="order-head"><strong>#INV-${o.orderId}</strong><span style="color:#666;font-size:12px">${o.order_date} ${o.order_time} &nbsp;·&nbsp; Rs.${orderSubtotal.toFixed(2)}</span></div>
+      <table style="margin-top:0"><thead><tr><th>Item</th><th style="text-align:center">Qty</th><th style="text-align:right">Rate</th><th style="text-align:right">Amount</th></tr></thead><tbody>${rows}</tbody></table>
+    </div>`;
+  });
+  const custName = customer?.customer_name || 'Customer';
+  const custPhone = customer?.phone_number || '';
+  const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Monthly Statement — ${custName} — ${monthLabel}</title><style>${pdfBaseStyles()}</style></head><body>
+    <div class="watermark"></div>
+    <div class="header">
+      <div class="brand-row">
+        <img class="brand-logo" src="${LOGO_DATA_URI}" />
+        <div><div class="brand">Amuthan Cattle Feeds</div><div class="sub">Madurai, Tamil Nadu &nbsp;|&nbsp; Premium Feed Supplier</div></div>
+      </div>
+      <div style="text-align:right"><div style="font-size:18px;font-weight:800">Monthly Statement</div><div style="color:#666;font-size:13px;margin-top:4px">${monthLabel}</div><div style="margin-top:8px"><span class="badge">${orders.length} order${orders.length !== 1 ? 's' : ''}</span></div></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:10px;background:#f8f9fa;padding:16px;border-radius:10px">
+      <div><div style="font-size:11px;color:#999;text-transform:uppercase;letter-spacing:1px;margin-bottom:4px">Bill To</div><div style="font-weight:700;font-size:16px">${custName}</div><div style="color:#666">${custPhone}</div></div>
+    </div>
+    ${ordersHtml}
+    <div class="total-row"><div class="total-box"><div class="total-label">Month Grand Total</div><div class="total-amount">Rs.${grandTotal.toFixed(2)}</div></div></div>
+    <div style="margin-top:30px;text-align:center;color:#999;font-size:12px;border-top:1px solid #eee;padding-top:20px">Thank you for choosing Amuthan Cattle Feeds! &nbsp;|&nbsp; For queries call us anytime</div>
+    <script>window.onload=function(){window.print()}<\/script>
+  </body></html>`;
   const pw = window.open('', '_blank', 'width=850,height=700');
   if (pw) { pw.document.write(html); pw.document.close(); }
 }
@@ -38,6 +127,7 @@ function generateInvoicePDF(data) {
 const TABS = [
   { id: 'billing', label: 'Billing', icon: '🧾' },
   { id: 'warehouse', label: 'Warehouse', icon: '📦' },
+  { id: 'vendors', label: 'Vendor Analytics', icon: '🚚' },
   { id: 'analytics', label: 'Analytics', icon: '📊' },
   { id: 'crm', label: 'Customer CRM', icon: '👥' },
 ];
@@ -92,13 +182,17 @@ export default function App() {
   const [qty, setQty] = useState(1);
 
   const [newName, setNewName] = useState('');
+  const [newVendor, setNewVendor] = useState('');
   const [newStock, setNewStock] = useState('');
   const [newPrice, setNewPrice] = useState('');
   const [addError, setAddError] = useState('');
 
+  const [vendorsList, setVendorsList] = useState([]);
+
   const [restockModal, setRestockModal] = useState(false);
   const [restockTarget, setRestockTarget] = useState(null);
   const [restockQty, setRestockQty] = useState(10);
+  const [restockVendor, setRestockVendor] = useState('');
 
   const [invoiceModal, setInvoiceModal] = useState(false);
   const [invoiceData, setInvoiceData] = useState(null);
@@ -107,6 +201,12 @@ export default function App() {
   const [filterDate, setFilterDate] = useState('');
   const [analyticsRows, setAnalyticsRows] = useState([]);
   const [analyticsSummary, setAnalyticsSummary] = useState('');
+
+  const [vendorFilterMode, setVendorFilterMode] = useState('all');
+  const [vendorFilterDate, setVendorFilterDate] = useState('');
+  const [vendorFilterName, setVendorFilterName] = useState('');
+  const [vendorRows, setVendorRows] = useState([]);
+  const [vendorSummary, setVendorSummary] = useState([]);
 
   const [crmPhone, setCrmPhone] = useState('');
   const [crmView, setCrmView] = useState('list');
@@ -128,7 +228,12 @@ export default function App() {
     setProducts(Array.isArray(data) ? data : []);
   }, []);
 
-  useEffect(() => { loadProducts(); }, []);
+  const loadVendors = useCallback(async () => {
+    const data = await api.get('/api/vendors');
+    setVendorsList(Array.isArray(data) ? data : []);
+  }, []);
+
+  useEffect(() => { loadProducts(); loadVendors(); }, []);
 
   const phoneDebounce = useRef(null);
   function handlePhoneChange(val) {
@@ -152,21 +257,23 @@ export default function App() {
   async function submitNewProduct() {
     setAddError('');
     if (!newName.trim()) { setAddError('Product name is required.'); return; }
+    if (!newVendor.trim()) { setAddError('Vendor name is required.'); return; }
     if (newStock === '' || parseInt(newStock, 10) < 0) { setAddError('Stock must be 0 or more.'); return; }
     if (!newPrice || parseFloat(newPrice) <= 0) { setAddError('Price must be greater than zero.'); return; }
-    const res = await api.post('/api/products', { name: newName, stock: parseInt(newStock, 10), price: parseFloat(newPrice) });
+    const res = await api.post('/api/products', { name: newName, stock: parseInt(newStock, 10), price: parseFloat(newPrice), vendor: newVendor });
     if (res.success) {
-      setNewName(''); setNewStock(''); setNewPrice('');
+      setNewName(''); setNewStock(''); setNewPrice(''); setNewVendor('');
       showToast(`✅ "${newName}" added to warehouse!`, 'success');
-      await loadProducts();
+      await loadProducts(); await loadVendors();
     } else setAddError('Error: ' + res.message);
   }
 
   async function confirmRestock() {
     if (!restockQty || restockQty <= 0) { showToast('Enter a valid quantity.', 'error'); return; }
-    const res = await api.patch(`/api/products/${restockTarget.id}`, { additionalStock: restockQty });
+    if (!restockVendor.trim()) { showToast('Enter the vendor name.', 'error'); return; }
+    const res = await api.patch(`/api/products/${restockTarget.id}`, { additionalStock: restockQty, vendorName: restockVendor });
     setRestockModal(false);
-    if (res.success) { showToast('📦 Stock updated!', 'success'); await loadProducts(); }
+    if (res.success) { showToast('📦 Stock updated!', 'success'); await loadProducts(); await loadVendors(); }
     else showToast('Error: ' + res.message, 'error');
   }
 
@@ -203,10 +310,9 @@ export default function App() {
     if (cart.length === 0) { showToast('Cart is empty.', 'error'); return; }
     const res = await api.post('/api/checkout', { customerName: custName, phoneNumber: custPhone, items: cart, totalBill: parseFloat(cartTotal.toFixed(2)) });
     if (res.success) {
-      showToast('📱 SMS sent to customer!', 'success');
       const details = await api.get(`/api/order/${res.orderId}`);
       if (details && details.length > 0) { setInvoiceData(details); setInvoiceModal(true); }
-      else { showToast('Order saved!', 'info'); resetBilling(); await loadProducts(); }
+      else { showToast('✅ Bill generated!', 'success'); resetBilling(); await loadProducts(); }
     } else showToast('Checkout failed: ' + res.message, 'error');
   }
 
@@ -224,6 +330,17 @@ export default function App() {
   }, [filterMode, filterDate, showToast]);
 
   useEffect(() => { if (activeTab === 'analytics') loadAnalytics(); }, [activeTab]);
+
+  const loadVendorAnalytics = useCallback(async () => {
+    if (vendorFilterMode === 'day' && !vendorFilterDate) { showToast('Select a date.', 'error'); return; }
+    const params = new URLSearchParams({ filterMode: vendorFilterMode, specificDate: vendorFilterDate });
+    if (vendorFilterName) params.append('vendor', vendorFilterName);
+    const data = await api.get(`/api/vendor-analytics?${params}`);
+    setVendorRows(Array.isArray(data?.rows) ? data.rows : []);
+    setVendorSummary(Array.isArray(data?.summary) ? data.summary : []);
+  }, [vendorFilterMode, vendorFilterDate, vendorFilterName, showToast]);
+
+  useEffect(() => { if (activeTab === 'vendors') loadVendorAnalytics(); }, [activeTab]);
 
   async function fetchCRM() {
     if (!crmPhone.trim()) { showToast('Enter a phone number.', 'error'); return; }
@@ -249,6 +366,17 @@ export default function App() {
     const data = await api.get(`/api/order/${orderId}`);
     if (data && data.length > 0) generateInvoicePDF(data);
     else showToast('Could not load invoice.', 'error');
+  }
+
+  // Fetches every item across every order the customer placed in a given month
+  // and merges them into a single downloadable/printable PDF statement.
+  async function downloadMonthlyPDF(monthKey, monthLabel, e) {
+    if (e) e.stopPropagation();
+    if (!crmPhone.trim()) { showToast('Enter a phone number first.', 'error'); return; }
+    const data = await api.get(`/api/crm-monthly-items?phone=${encodeURIComponent(crmPhone)}&month=${monthKey}`);
+    if (data && Array.isArray(data.items) && data.items.length > 0) {
+      generateMonthlyInvoicePDF(data.customer || crmCustomer, monthLabel, data.items);
+    } else showToast('No orders found for this month.', 'error');
   }
 
   const ordersForMonth = selectedMonth ? crmMonthlyOrders.filter(o => o.order_date && o.order_date.startsWith(selectedMonth)) : [];
@@ -293,12 +421,14 @@ export default function App() {
   const overlay = { position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: 'linear-gradient(135deg, rgba(6,35,30,0.88), rgba(20,10,45,0.88))', backdropFilter: 'blur(12px)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 9999 };
   const modal = { background: 'linear-gradient(145deg,#0f3d33 0%,#0d2137 55%,#1a0d37 100%)', border: '1px solid rgba(255,255,255,0.1)', padding: 36, borderRadius: 24, width: 560, maxHeight: '90vh', overflowY: 'auto', boxShadow: '0 30px 80px rgba(0,0,0,0.6)' };
   const miniBtn = (grad) => ({ padding: '6px 14px', background: grad, color: 'white', border: 'none', borderRadius: 8, cursor: 'pointer', fontWeight: 700, fontSize: 12, marginRight: 6 });
+  const statCard = { background: 'linear-gradient(160deg, rgba(0,150,120,0.18), rgba(0,90,160,0.14))', border: '1px solid rgba(0,230,118,0.2)', borderRadius: 14, padding: '14px 18px', minWidth: 160 };
 
   return (
     <>
       <Head>
         <title>Amuthan Cattle Feeds — Enterprise Dashboard</title>
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <link rel="icon" href="/images/logo.png" />
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
         <style>{`
           * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -310,7 +440,6 @@ export default function App() {
           ::-webkit-scrollbar { width: 6px; } ::-webkit-scrollbar-track { background: transparent; } ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 3px; }
           tr:hover td { background: rgba(255,255,255,0.02); }
           .tab-btn:hover { background: rgba(255,255,255,0.1) !important; transform: translateY(-1px); }
-          .action-btn:hover { transform: translateY(-2px) !important; box-shadow: 0 8px 25px rgba(0,0,0,0.4) !important; }
           .card-hover:hover { border-color: rgba(0,230,118,0.2) !important; transform: translateY(-2px); transition: all 0.25s; }
           @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
           @keyframes pulse-glow { 0%,100%{opacity:0.6} 50%{opacity:1} }
@@ -341,13 +470,6 @@ export default function App() {
           </video>
           {/* Deep gradient overlay */}
           <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(135deg, rgba(2,13,24,0.72) 0%, rgba(4,21,37,0.62) 40%, rgba(5,30,20,0.68) 70%, rgba(2,13,24,0.8) 100%)' }} />
-          {/* Ambient orbs — colorful & lively */}
-          <div style={{ position: 'absolute', top: '10%', left: '5%', width: 400, height: 400, borderRadius: '50%', background: 'radial-gradient(circle, rgba(0,230,118,0.28) 0%, transparent 70%)', filter: 'blur(40px)', animation: 'float 8s ease-in-out infinite' }} />
-          <div style={{ position: 'absolute', bottom: '20%', right: '10%', width: 300, height: 300, borderRadius: '50%', background: 'radial-gradient(circle, rgba(255,214,0,0.22) 0%, transparent 70%)', filter: 'blur(40px)', animation: 'float 10s ease-in-out infinite 2s' }} />
-          <div style={{ position: 'absolute', top: '50%', left: '50%', width: 500, height: 500, borderRadius: '50%', background: 'radial-gradient(circle, rgba(0,176,255,0.15) 0%, transparent 70%)', filter: 'blur(60px)', transform: 'translate(-50%,-50%)' }} />
-          <div style={{ position: 'absolute', top: '65%', left: '15%', width: 260, height: 260, borderRadius: '50%', background: 'radial-gradient(circle, rgba(224,64,251,0.20) 0%, transparent 70%)', filter: 'blur(45px)', animation: 'float 9s ease-in-out infinite 1s' }} />
-          <div style={{ position: 'absolute', top: '8%', right: '20%', width: 220, height: 220, borderRadius: '50%', background: 'radial-gradient(circle, rgba(255,145,0,0.22) 0%, transparent 70%)', filter: 'blur(38px)', animation: 'float 7s ease-in-out infinite 3s' }} />
-          <div style={{ position: 'absolute', bottom: '8%', left: '35%', width: 240, height: 240, borderRadius: '50%', background: 'radial-gradient(circle, rgba(255,64,129,0.18) 0%, transparent 70%)', filter: 'blur(42px)', animation: 'float 11s ease-in-out infinite 1.5s' }} />
         </div>
 
         <div style={{ position: 'relative', zIndex: 1 }}>
@@ -382,7 +504,6 @@ export default function App() {
                   <span style={{ fontWeight: 700, fontSize: 16 }}>Grand Total</span>
                   <span style={{ color: C.green, fontWeight: 900, fontSize: 24 }}>Rs.{invoiceData.reduce((s, i) => s + i.quantity_bought * i.price_at_sale, 0).toFixed(2)}</span>
                 </div>
-                <p style={{ textAlign: 'center', color: C.green, fontSize: 13, margin: '14px 0 0', opacity: 0.8 }}>📱 SMS confirmation sent to customer</p>
                 <div style={{ display: 'flex', gap: 12, marginTop: 20 }}>
                   <button className="action-btn" onMouseDown={spawnSparkles} style={{ ...btn('linear-gradient(135deg,#00e676,#00b09b)', '#0f2027'), flex: 1, marginTop: 0 }} onClick={() => { generateInvoicePDF(invoiceData); closeInvoice(); }}>🖨️ Print / Save PDF</button>
                   <button className="action-btn" onMouseDown={spawnSparkles} style={{ ...btn('rgba(255,255,255,0.08)'), flex: 1, marginTop: 0 }} onClick={closeInvoice}>✕ Close</button>
@@ -399,6 +520,11 @@ export default function App() {
                   <div style={{ width: 44, height: 44, borderRadius: 12, background: 'linear-gradient(135deg,#00b0ff,#0091ea)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20 }}>📦</div>
                   <div><h2 style={{ margin: 0, fontSize: 20, fontWeight: 800 }}>Restock</h2><p style={{ margin: 0, color: C.muted, fontSize: 13 }}>{restockTarget.name}</p></div>
                 </div>
+                <label style={lbl}>Vendor Name</label>
+                <input style={inp} list="vendor-list-restock" placeholder="e.g. Sri Balaji Traders" value={restockVendor} onChange={e => setRestockVendor(e.target.value)} />
+                <datalist id="vendor-list-restock">
+                  {vendorsList.map(v => <option key={v} value={v} />)}
+                </datalist>
                 <label style={lbl}>Sacks to Add</label>
                 <input style={inp} type="number" min="1" value={restockQty} onChange={e => setRestockQty(parseInt(e.target.value, 10))} />
                 <div style={{ display: 'flex', gap: 12, marginTop: 20 }}>
@@ -410,25 +536,25 @@ export default function App() {
           )}
 
           {/* ── NAVBAR ── */}
-          <nav style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 40px', height: 72, background: 'linear-gradient(90deg, rgba(4,35,28,0.75), rgba(4,20,45,0.72))', backdropFilter: 'blur(20px)', borderBottom: '1px solid rgba(0,230,118,0.1)', position: 'sticky', top: 0, zIndex: 100 }}>
+          <nav style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 40px', height: 72, background: 'linear-gradient(90deg, rgba(4,35,28,0.75), rgba(4,20,45,0.72))', backdropFilter: 'blur(20px)', borderBottom: '1px solid rgba(0,230,118,0.1)', position: 'sticky', top: 0, zIndex: 100, flexWrap: 'wrap', gap: 10 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-              <div className="glow-icon" style={{ width: 42, height: 42, borderRadius: 12, background: 'linear-gradient(135deg,#00e676,#00b09b)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, boxShadow: '0 4px 20px rgba(0,230,118,0.3)' }}>🌾</div>
+              <img className="glow-icon" src="/images/logo.png" alt="Amuthan Cattle Field" style={{ width: 46, height: 46, objectFit: 'contain', filter: 'drop-shadow(0 4px 14px rgba(0,230,118,0.35))' }} />
               <div>
                 <div style={{ fontSize: 18, fontWeight: 900, background: 'linear-gradient(135deg,#00e676,#00b09b,#00b0ff)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', letterSpacing: '-0.3px' }}>Amuthan Cattle Feeds</div>
                 <div style={{ fontSize: 11, color: C.muted, letterSpacing: '1px', textTransform: 'uppercase' }}>Enterprise Dashboard</div>
               </div>
             </div>
-            <div style={{ display: 'flex', gap: 6 }}>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               {TABS.map(({ id, label, icon }) => {
                 const active = activeTab === id;
                 return (
                   <button key={id} className="tab-btn" style={{
-                    padding: '9px 20px', borderRadius: 50, fontWeight: 600, fontSize: 13, cursor: 'pointer', border: 'none',
+                    padding: '9px 18px', borderRadius: 50, fontWeight: 600, fontSize: 13, cursor: 'pointer', border: 'none',
                     background: active ? 'linear-gradient(135deg,#00e676,#00b09b)' : 'rgba(255,255,255,0.05)',
                     color: active ? '#020d18' : C.muted,
                     boxShadow: active ? '0 4px 20px rgba(0,230,118,0.35)' : 'none',
                     transition: 'all 0.2s', display: 'flex', alignItems: 'center', gap: 7,
-                  }} onClick={() => { setActiveTab(id); if (id === 'analytics') setTimeout(loadAnalytics, 50); }}>
+                  }} onClick={() => { setActiveTab(id); if (id === 'analytics') setTimeout(loadAnalytics, 50); if (id === 'vendors') setTimeout(loadVendorAnalytics, 50); }}>
                     <span>{icon}</span><span>{label}</span>
                   </button>
                 );
@@ -501,8 +627,7 @@ export default function App() {
                     <span style={{ fontWeight: 700, fontSize: 15 }}>Net Total</span>
                     <span style={{ color: C.green, fontWeight: 900, fontSize: 28 }}>Rs.{cartTotal.toFixed(2)}</span>
                   </div>
-                  <button className="action-btn" onMouseDown={spawnSparkles} style={btn('linear-gradient(135deg,#00e676,#00b09b)', '#020d18')} onClick={checkout}>🧾 Generate Bill + Send SMS</button>
-                  <p style={{ textAlign: 'center', color: C.muted, fontSize: 12, marginTop: 10 }}>📱 Instant SMS sent via Amuthan Cattle Feeds</p>
+                  <button className="action-btn" onMouseDown={spawnSparkles} style={btn('linear-gradient(135deg,#00e676,#00b09b)', '#020d18')} onClick={checkout}>🧾 Generate Bill</button>
                 </div>
               </div>
             )}
@@ -517,6 +642,11 @@ export default function App() {
                   </div>
                   <label style={lbl}>Brand / Product Name</label>
                   <input style={inp} placeholder="e.g. Gold Cattle Mix" value={newName} onChange={e => setNewName(e.target.value)} />
+                  <label style={lbl}>Vendor Name</label>
+                  <input style={inp} list="vendor-list" placeholder="e.g. Sri Balaji Traders" value={newVendor} onChange={e => setNewVendor(e.target.value)} />
+                  <datalist id="vendor-list">
+                    {vendorsList.map(v => <option key={v} value={v} />)}
+                  </datalist>
                   <label style={lbl}>Starting Inventory (Sacks)</label>
                   <input style={inp} type="number" placeholder="e.g. 100" min="0" value={newStock} onChange={e => setNewStock(e.target.value)} />
                   <label style={lbl}>Selling Price Per Sack (Rs.)</label>
@@ -534,10 +664,10 @@ export default function App() {
                     <span style={{ background: 'rgba(0,176,255,0.1)', color: C.blue, padding: '5px 14px', borderRadius: 20, fontSize: 12, fontWeight: 700 }}>{products.length} products</span>
                   </div>
                   <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                    <thead><tr><th style={th}>Product</th><th style={th}>Stock</th><th style={th}>Price</th><th style={th}>Actions</th></tr></thead>
+                    <thead><tr><th style={th}>Product</th><th style={th}>Vendor</th><th style={th}>Stock</th><th style={th}>Price</th><th style={th}>Actions</th></tr></thead>
                     <tbody>
                       {products.length === 0
-                        ? <tr><td colSpan={4} style={{ ...td, textAlign: 'center', color: C.muted, padding: '40px 0' }}>
+                        ? <tr><td colSpan={5} style={{ ...td, textAlign: 'center', color: C.muted, padding: '40px 0' }}>
                             <div style={{ fontSize: 32, marginBottom: 8 }}>📦</div>
                             <div>No products yet. Add your first feed brand!</div>
                           </td></tr>
@@ -546,6 +676,7 @@ export default function App() {
                           return (
                             <tr key={p.id}>
                               <td style={{ ...td, fontWeight: 600 }}>{p.product_name}</td>
+                              <td style={{ ...td, color: C.muted, fontSize: 13 }}>{p.vendor_name || '—'}</td>
                               <td style={td}>
                                 <span style={{ background: low ? 'rgba(255,82,82,0.12)' : 'rgba(0,230,118,0.1)', color: low ? C.red : C.green, padding: '4px 10px', borderRadius: 20, fontSize: 12, fontWeight: 700 }}>
                                   {low ? '⚠️ ' : ''}{p.stock_quantity} sacks
@@ -553,7 +684,7 @@ export default function App() {
                               </td>
                               <td style={{ ...td, color: C.amber, fontWeight: 600 }}>Rs.{parseFloat(p.price_per_sack).toFixed(2)}</td>
                               <td style={td}>
-                                <button style={miniBtn('linear-gradient(135deg,#00b0ff,#0091ea)')} onClick={() => { setRestockTarget({ id: p.id, name: p.product_name }); setRestockQty(10); setRestockModal(true); }}>📦 Restock</button>
+                                <button style={miniBtn('linear-gradient(135deg,#00b0ff,#0091ea)')} onClick={() => { setRestockTarget({ id: p.id, name: p.product_name }); setRestockQty(10); setRestockVendor(p.vendor_name || ''); setRestockModal(true); }}>📦 Restock</button>
                                 <button style={miniBtn('linear-gradient(135deg,#ff5252,#d32f2f)')} onClick={() => deleteProduct(p.id, p.product_name)}>🗑️</button>
                               </td>
                             </tr>
@@ -562,6 +693,58 @@ export default function App() {
                     </tbody>
                   </table>
                 </div>
+              </div>
+            )}
+
+            {/* VENDOR ANALYTICS */}
+            {activeTab === 'vendors' && (
+              <div className="card-hover" style={card} onMouseMove={handleCardTilt} onMouseLeave={resetCardTilt}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24, flexWrap: 'wrap', gap: 16 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <div className="glow-icon" style={{ width: 36, height: 36, borderRadius: 10, background: 'linear-gradient(135deg,#00b0ff,#0091ea)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18 }}>🚚</div>
+                    <h2 style={{ margin: 0, fontSize: 18, fontWeight: 800 }}>Vendor Analytics — Incoming Goods</h2>
+                  </div>
+                  <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+                    <select style={{ ...inp, width: 'auto', marginTop: 0, minWidth: 160 }} value={vendorFilterName} onChange={e => setVendorFilterName(e.target.value)}>
+                      <option value="">All Vendors</option>
+                      {vendorsList.map(v => <option key={v} value={v}>{v}</option>)}
+                    </select>
+                    <select style={{ ...inp, width: 'auto', marginTop: 0, minWidth: 140 }} value={vendorFilterMode} onChange={e => setVendorFilterMode(e.target.value)}>
+                      <option value="all">Entire History</option>
+                      <option value="day">Day-Wise</option>
+                    </select>
+                    {vendorFilterMode === 'day' && <input style={{ ...inp, width: 'auto', marginTop: 0 }} type="date" value={vendorFilterDate} onChange={e => setVendorFilterDate(e.target.value)} />}
+                    <button className="action-btn" onMouseDown={spawnSparkles} style={{ ...btn('linear-gradient(135deg,#00b0ff,#0091ea)'), width: 'auto', marginTop: 0, padding: '12px 22px' }} onClick={loadVendorAnalytics}>Generate</button>
+                  </div>
+                </div>
+
+                {vendorSummary.length > 0 && (
+                  <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', marginBottom: 24 }}>
+                    {vendorSummary.map(v => (
+                      <div key={v.vendor_name} style={statCard}>
+                        <div style={{ fontWeight: 800, fontSize: 15, marginBottom: 6 }}>{v.vendor_name}</div>
+                        <div style={{ color: C.green, fontWeight: 900, fontSize: 20 }}>{v.total_quantity} sacks</div>
+                        <div style={{ color: C.muted, fontSize: 12, marginTop: 4 }}>{v.delivery_count} deliveries · {v.product_count} products</div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                  <thead><tr><th style={th}>Vendor</th><th style={th}>Product</th><th style={th}>Quantity</th><th style={th}>Date &amp; Time</th></tr></thead>
+                  <tbody>
+                    {vendorRows.length === 0
+                      ? <tr><td colSpan={4} style={{ ...td, textAlign: 'center', color: C.muted, padding: '50px 0' }}><div style={{ fontSize: 32, marginBottom: 8 }}>🚚</div><div>No incoming goods records found.</div></td></tr>
+                      : vendorRows.map(r => (
+                        <tr key={r.id}>
+                          <td style={{ ...td, fontWeight: 700 }}>{r.vendor_name}</td>
+                          <td style={td}>{r.product_name}</td>
+                          <td style={{ ...td, color: C.green, fontWeight: 700 }}>{r.quantity} sacks</td>
+                          <td style={{ ...td, color: C.muted, fontSize: 13 }}>{r.incoming_date} {r.incoming_time}</td>
+                        </tr>
+                      ))}
+                  </tbody>
+                </table>
               </div>
             )}
 
@@ -660,7 +843,7 @@ export default function App() {
                     )}
                     <div style={{ display: 'grid', gridTemplateColumns: selectedMonth ? '1fr 1.4fr' : '1fr', gap: 20 }}>
                       <div>
-                        <p style={{ color: C.muted, fontSize: 11, marginBottom: 14, textTransform: 'uppercase', letterSpacing: '1px', fontWeight: 600 }}>Click a month to expand</p>
+                        <p style={{ color: C.muted, fontSize: 11, marginBottom: 14, textTransform: 'uppercase', letterSpacing: '1px', fontWeight: 600 }}>Click a month to expand · use PDF to download the whole month as one bill</p>
                         {crmMonthly.length === 0
                           ? <p style={{ color: C.muted }}>No purchase history.</p>
                           : crmMonthly.map(m => (
@@ -671,7 +854,10 @@ export default function App() {
                                 <strong style={{ fontSize: 15 }}>{m.month_label}</strong>
                                 <span style={{ color: C.green, fontWeight: 800, fontSize: 16 }}>Rs.{parseFloat(m.total_spent).toFixed(2)}</span>
                               </div>
-                              <div style={{ color: C.muted, fontSize: 12, marginTop: 5 }}>{m.order_count} order{m.order_count != 1 ? 's' : ''} · {m.total_sacks} sacks</div>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 5 }}>
+                                <div style={{ color: C.muted, fontSize: 12 }}>{m.order_count} order{m.order_count != 1 ? 's' : ''} · {m.total_sacks} sacks</div>
+                                <button style={miniBtn('linear-gradient(135deg,#ffd600,#ff9100)')} onClick={(e) => downloadMonthlyPDF(m.month_key, m.month_label, e)}>📄 PDF</button>
+                              </div>
                             </div>
                           ))}
                       </div>
@@ -702,8 +888,9 @@ export default function App() {
           </div>
 
           {/* Footer */}
-          <div style={{ textAlign: 'center', padding: '20px', color: 'rgba(255,255,255,0.2)', fontSize: 12, borderTop: '1px solid rgba(255,255,255,0.04)' }}>
-            🌾 Amuthan Cattle Feeds · Enterprise Dashboard · Madurai, Tamil Nadu
+          <div style={{ textAlign: 'center', padding: '20px', color: 'rgba(255,255,255,0.3)', fontSize: 12, borderTop: '1px solid rgba(255,255,255,0.04)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+            <img src="/images/logo.png" alt="" style={{ width: 18, height: 18, objectFit: 'contain', opacity: 0.7 }} />
+            Amuthan Cattle Feeds · Enterprise Dashboard · Madurai, Tamil Nadu
           </div>
         </div>
       </div>
